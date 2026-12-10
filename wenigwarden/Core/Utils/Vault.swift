@@ -7,6 +7,7 @@
 
 import Foundation
 import KeychainAccess
+import Security
 
 /// Vault errors enum
 enum VaultError: Error {
@@ -57,24 +58,32 @@ class Vault: ObservableObject {
     }
 
     /// Set password in keychain for touchid
-    internal func setTouchIdPassword(_ password: String) {
-        // Always remove first as override cause issue
-        try? keychain.remove("touchidpassword")
+    internal func setTouchIdPassword(_ password: String) throws {
+        try removeTouchIdPasswordIfPresent()
+        try keychain
+            .accessibility(.whenUnlocked, authenticationPolicy: [.biometryAny])
+            .authenticationPrompt("Authenticate to update your password")
+            .set(password, key: "touchidpassword")
+    }
 
-        DispatchQueue.global().async {
-            do {
-                // Store in keychain
-                try self.keychain
-                    .accessibility(.whenUnlocked, authenticationPolicy: [.biometryAny])
-                    .authenticationPrompt("Authenticate to update your password")
-                    .set(password, key: "touchidpassword")
-            } catch {}
+    /// Remove the password used for Touch ID authentication
+    internal func removeTouchIdPassword() throws {
+        try removeTouchIdPasswordIfPresent()
+    }
+
+    private func removeTouchIdPasswordIfPresent() throws {
+        do {
+            try keychain.remove("touchidpassword")
+        } catch {
+            guard (error as NSError).code == Int(errSecItemNotFound) else {
+                throw error
+            }
         }
     }
 
     /// Get password from touchid keychain
-    internal func getTouchIdPassword() -> String? {
-        return try? Vault.shared.keychain
+    internal func getTouchIdPassword() throws -> String? {
+        try keychain
             .authenticationPrompt("Authenticate to get your password")
             .get("touchidpassword") as String?
     }

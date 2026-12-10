@@ -14,6 +14,7 @@ class SettingsViewModel: ObservableObject {
     @Published internal var showPasswordInput: Bool = false
     @Published internal var password: String = ""
     @Published internal var errorTouchId: Bool = false
+    @Published internal var touchIdErrorMessage: String?
     @Published internal var isLoadingTouchId = false
 
     // Sync
@@ -48,11 +49,15 @@ class SettingsViewModel: ObservableObject {
             // Ask for password to enable touchid
             showPasswordInput = true
         } else if !enableTouchId {
-            // Disable touchid
-            showPasswordInput = false
-            AppState.shared.enableTouchId = false
-            AppState.shared.persist()
-            Vault.shared.setTouchIdPassword("")
+            do {
+                try Vault.shared.removeTouchIdPassword()
+                showPasswordInput = false
+                AppState.shared.enableTouchId = false
+                AppState.shared.persist()
+            } catch {
+                enableTouchId = AppState.shared.enableTouchId
+                touchIdErrorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -69,10 +74,10 @@ class SettingsViewModel: ObservableObject {
                 // Try to unlock
                 isLoadingTouchId = true
                 try await Vault.shared.unlock(password: password)
-                isLoadingTouchId = false
 
                 // Store password in touchid
-                Vault.shared.setTouchIdPassword(password)
+                try Vault.shared.setTouchIdPassword(password)
+                isLoadingTouchId = false
                 password = ""
                 AppState.shared.enableTouchId = true
                 AppState.shared.persist()
@@ -81,6 +86,7 @@ class SettingsViewModel: ObservableObject {
                 // Indicate there was an error when using the provided password
                 isLoadingTouchId = false
                 errorTouchId = true
+                touchIdErrorMessage = error.localizedDescription
             }
         }
     }

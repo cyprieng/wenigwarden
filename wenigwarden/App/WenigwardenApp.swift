@@ -9,13 +9,11 @@ import SwiftUI
 
 @main
 struct WenigwardenApp: App {
+    @NSApplicationDelegateAdaptor(WenigwardenAppDelegate.self) private var appDelegate
+
     var body: some Scene {
-        // Declares a menu bar extra with a title and system image
-        MenuBarExtra("Wenigwarden", systemImage: "key.fill") {
-            // The content of the menu bar extra
-            HomeView()
+        Settings {
+            EmptyView()
         }
-        // Sets the style of the menu bar extra
-        .menuBarExtraStyle(.window)
     }
 }

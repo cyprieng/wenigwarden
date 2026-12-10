@@ -69,6 +69,20 @@ struct SettingsView: View, Hashable {
         .padding(.vertical, 16)
         .navigationTitle("Settings")
         .onAppear(perform: viewModel.loadInitialState)
+        .alert("Touch ID Error", isPresented: Binding(
+            get: { viewModel.touchIdErrorMessage != nil },
+            set: { isPresented in
+                if !isPresented {
+                    viewModel.touchIdErrorMessage = nil
+                }
+            }
+        )) {
+            Button("OK", role: .cancel) {
+                viewModel.touchIdErrorMessage = nil
+            }
+        } message: {
+            Text(viewModel.touchIdErrorMessage ?? "Unable to update Touch ID.")
+        }
     }
 
     /// Section that manages Touch ID settings and password input

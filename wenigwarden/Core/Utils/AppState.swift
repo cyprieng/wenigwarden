@@ -80,9 +80,7 @@ final class AppState: ObservableObject {
 
     /// Toggle app visibility
     internal func toggleAppVisibility() {
-        for window in NSApplication.shared.windows {
-            (window.value(forKey: "statusItem")as? NSStatusItem)?.button?.performClick(nil)
-        }
+        (NSApplication.shared.delegate as? WenigwardenAppDelegate)?.togglePopover()
     }
 
     /// Persists the current state to UserDefaults

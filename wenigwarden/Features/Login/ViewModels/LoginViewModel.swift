@@ -33,10 +33,13 @@ class LoginViewModel: ObservableObject {
         // Login with touch id if enabled
         Task {
             if AppState.shared.enableTouchId {
-                let password = Vault.shared.getTouchIdPassword()
-                if password != nil {
-                    self.password = password!
-                    self.submitForm()
+                do {
+                    if let password = try Vault.shared.getTouchIdPassword(), !password.isEmpty {
+                        self.password = password
+                        self.submitForm()
+                    }
+                } catch {
+                    self.error = true
                 }
             }
         }
